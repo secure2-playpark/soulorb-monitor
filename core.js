@@ -2,9 +2,9 @@
 /* Pure schema-1 projections. Desktop v2.0.8 is not modified. */
 (function(root){
 const MIN=60000, DAY=86400000, STABLE='2.0.8', FUTURE=120000;
-const defaults=Object.freeze({pollMinutes:5,staleCycles:3,expireDays:7,hideExpired:true,compact:false});
+const defaults=Object.freeze({pollMinutes:1,staleCycles:3,expireDays:7,hideExpired:true,compact:false});
 const pick=(v,allowed,d)=>allowed.includes(Number(v))?Number(v):d;
-function settings(o={}){return {pollMinutes:pick(o.pollMinutes,[5,10,15,30,60],5),staleCycles:pick(o.staleCycles,[2,3,4,5],3),expireDays:pick(o.expireDays,[1,3,7,14,30,90],7),hideExpired:typeof o.hideExpired==='boolean'?o.hideExpired:true,compact:o.compact===true};}
+function settings(o={}){return {pollMinutes:pick(o.pollMinutes,[1,5,10,15,30,60],1),staleCycles:pick(o.staleCycles,[2,3,4,5],3),expireDays:pick(o.expireDays,[1,3,7,14,30,90],7),hideExpired:typeof o.hideExpired==='boolean'?o.hideExpired:true,compact:o.compact===true};}
 const object=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const arr=o=>o&&typeof o==='object'?Object.values(o).filter(object):[];
 const validFile=n=>typeof n==='string'&&/^[a-f0-9]{32}\.json$/i.test(n);
@@ -34,7 +34,10 @@ const salesInteger=v=>typeof v==='string'&&/^\d{1,29}$/.test(v)?BigInt(v):null;
 const shopVerified=s=>s.connection==='Captured'&&['Selling','Sale detected','Baseline','Reset','Image baseline','Image changed','Train all 0-9','Needs training','Unreadable','Invalid number','Confirming','Confirm image','OCR not installed','OCR unavailable','Recognition uncertain'].includes(s.shop);
 function livePairs(entries,ctx,mode='all'){return entries.flatMap(([id,m])=>{const state=machineState(m,ctx);return arr(m.slots).filter(s=>modes(s,mode)).map(s=>({id,m,s,state,fresh:freshSlot(m,s,ctx,state)}));});}
 const shopAmount=p=>p.fresh&&p.s.connection==='Captured'&&modes(p.s,'Shop')?amount(p.s):null;
-const stockAmount=p=>p.fresh&&p.s.connection==='Captured'&&modes(p.s,'Shop')&&['Inventory verified','Inventory changed - reconciliation unavailable'].includes(p.s.inventoryStatus)?salesInteger(p.s.inventoryValue):null;
+const stockAmount=p=>p.fresh&&p.s.connection==='Captured'&&modes(p.s,'Shop')&&['Inventory verified','Inventory changed - reconciliation unavailable','Sold out - reconciled'].includes(p.s.inventoryStatus)?salesInteger(p.s.inventoryValue):null;
+const manualStockAmount=p=>p.fresh&&p.s.connection==='Captured'&&modes(p.s,'Shop')&&p.s.inventoryStatus==='Manual reference'?salesInteger(p.s.manualInventoryValue):null;
+const reconciledSessionAmount=p=>p.fresh&&p.s.connection==='Captured'&&modes(p.s,'Shop')&&['Sold out - reconciled','New shop - reset baseline first'].includes(p.s.shop)?salesInteger(p.s.reconciledSessionSales):null;
+function inventoryRows(p){if(!p.fresh||p.s.connection!=='Captured'||!modes(p.s,'Shop')||!Array.isArray(p.s.inventoryRows)||!['Inventory verified','Inventory confirming','Inventory not verified','Inventory changed - reconciliation unavailable','Manual reference','Manual needs review','Manual incomplete'].includes(p.s.inventoryStatus))return [];return p.s.inventoryRows.slice(0,8).filter(r=>object(r)&&Number.isInteger(r.row)&&r.row>=1&&r.row<=8).map(r=>({row:r.row,price:salesInteger(r.price),qty:salesInteger(r.qty),total:salesInteger(r.total),priceSource:['ocr','manual'].includes(r.priceSource)?r.priceSource:'unknown',qtySource:['ocr','manual'].includes(r.qtySource)?r.qtySource:'unknown'}));}
 const sumValues=values=>values.reduce((r,v)=>v===null?r:{total:r.total+v,valid:r.valid+1},{total:0n,valid:0});
 function compareVersion(a,b=STABLE){const parse=v=>typeof v==='string'&&/^\d{1,8}(\.\d{1,8}){1,3}$/.test(v)?v.split('.').map(Number):null;const x=parse(a),y=parse(b);if(!x||!y)return null;for(let i=0;i<4;i++){const d=(x[i]||0)-(y[i]||0);if(d)return Math.sign(d);}return 0;}
 const priority=Object.freeze({'Offline':0,'Data unavailable':1,'Clock mismatch':2,'Stale':3,'Scan overdue':4,'Stopped':5,'Monitoring':6,'Expired':7});
@@ -70,6 +73,6 @@ function eventCategory(message){const s=String(message||'').toLowerCase();if(s.i
 function eventRows(entries){return entries.flatMap(([id,m])=>arr(m.events).filter(e=>ts(e.time)!==null).map(e=>({id,m,e,category:eventCategory(e.message),key:[id,e.time,e.slot,String(e.message||'')].join('|')}))).sort((a,b)=>b.e.time-a.e.time);}
 function csvCell(v){let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csv(rows){return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');}
-const core={MIN,DAY,STABLE,defaults,settings,arr,validFile,validSnapshot,ts,age,future,syncMinutes,intervalMinutes,limits,machineState,online,freshSlot,modes,connection,amount,salesInteger,shopVerified,livePairs,shopAmount,stockAmount,sumValues,compareVersion,priority,issues,salesKeys,periods,validKey,shiftKey,historyValue,currentSales,salesSum,salesRows,slotPeriod,eventCategory,eventRows,csv};
+const core={MIN,DAY,STABLE,defaults,settings,arr,validFile,validSnapshot,ts,age,future,syncMinutes,intervalMinutes,limits,machineState,online,freshSlot,modes,connection,amount,salesInteger,shopVerified,livePairs,shopAmount,stockAmount,manualStockAmount,reconciledSessionAmount,inventoryRows,sumValues,compareVersion,priority,issues,salesKeys,periods,validKey,shiftKey,historyValue,currentSales,salesSum,salesRows,slotPeriod,eventCategory,eventRows,csv};
 if(typeof module==='object'&&module.exports)module.exports=core;else root.SoulCore=Object.freeze(core);
 })(typeof globalThis!=='undefined'?globalThis:this);
