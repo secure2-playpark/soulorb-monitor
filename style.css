@@ -6,3 +6,17 @@
 
 /* Connection/monitoring status is blue; shop success remains teal. Severity colors unchanged. */
 .client-good{color:#93c5fd}.status-label.client-good{background:#172b46;border-color:#365b86}
+
+/* v2.0.12: client header surface is distinct from shop/slot body. */
+.panel.machine-card{--machine-pad:16px;--client-surface:#21354e;padding:0;overflow:hidden}
+.machine-card>.machine-client-header{background:var(--client-surface);padding:var(--machine-pad) var(--machine-pad) 0;display:flow-root}
+.machine-client-header .machine-meta,.machine-client-header .machine-timing{color:#b8cbe0}
+.machine-client-header .machine-title:hover{background:#2d4765;color:#e9eff7}
+.machine-client-header .machine-timing{margin-bottom:8px}
+.machine-client-header>p{color:#c4d3e5;font-size:12px;margin-bottom:8px}
+.machine-card>.machine-slots>summary{background:var(--client-surface);color:#c4d3e5;padding:8px var(--machine-pad) 12px;border-bottom:1px solid #39536e}
+.machine-card>.machine-slots:not([open])>summary{border-bottom:0}
+.machine-card>.machine-slots>.slot-list{margin:0;padding:0 var(--machine-pad) var(--machine-pad);background:var(--panel)}
+.machine-card>.machine-slots>.slot-list>.slot:first-child{border-top:0}
+.compact .panel.machine-card{--machine-pad:12px;padding:0}
+@media(max-width:720px){.panel.machine-card{--machine-pad:14px}}
