@@ -3,3 +3,6 @@
 .metric-value.money-value{font-size:clamp(17px,1.55vw,24px);letter-spacing:-.035em;overflow-wrap:anywhere;word-break:normal}.section-stack>.metrics{margin-bottom:0}.section-stack>.panel,.section-stack>.two-col{min-width:0}.chart{margin:12px 0}.panel>button:last-child{margin-top:10px}.panel>.table-wrap{margin:12px 0}.panel>h3:not(.big-money){margin-top:16px}.section-stack>.notice{margin:0}.slot-info p{font-size:11px;margin-top:3px}
 
 .inventory-details{max-width:100%;text-align:left;border-top:1px solid var(--line);padding-top:5px;overflow-wrap:anywhere}.inventory-details summary{cursor:pointer;color:var(--teal)}.inventory-details small{margin-bottom:5px}
+
+/* Connection/monitoring status is blue; shop success remains teal. Severity colors unchanged. */
+.client-good{color:#93c5fd}.status-label.client-good{background:#172b46;border-color:#365b86}

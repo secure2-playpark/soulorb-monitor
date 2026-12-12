@@ -1,7 +1,7 @@
 'use strict';
 /* Pure schema-1 projections. Desktop v2.0.8 is not modified. */
 (function(root){
-const MIN=60000, DAY=86400000, STABLE='2.0.8', FUTURE=120000;
+const MIN=60000, DAY=86400000, STABLE='2.0.16', FUTURE=120000;
 const defaults=Object.freeze({pollMinutes:1,staleCycles:3,expireDays:7,hideExpired:true,compact:false});
 const pick=(v,allowed,d)=>allowed.includes(Number(v))?Number(v):d;
 function settings(o={}){return {pollMinutes:pick(o.pollMinutes,[1,5,10,15,30,60],1),staleCycles:pick(o.staleCycles,[2,3,4,5],3),expireDays:pick(o.expireDays,[1,3,7,14,30,90],7),hideExpired:typeof o.hideExpired==='boolean'?o.hideExpired:true,compact:o.compact===true};}
@@ -53,7 +53,7 @@ function issues(entries,ctx){const out=[];for(const [id,m] of entries){const sta
    if(freshSlot(m,s,ctx,state)&&modes(s,'Shop')&&['Recognition uncertain','OCR unavailable','OCR not installed','Shop not verified','Shop closed - unconfirmed','Alert storage error','Sales storage error','Not configured','New shop - reset baseline first','Unreadable'].includes(s.shop))add(s.shop,'warn',s,'Personal Shop');
   }
  }
- if(compareVersion(m.version)===-1)add('Update available','neutral',null,`Desktop ${m.version} · Stable ${STABLE}`);
+ if(compareVersion(m.version)===-1)add('Update available','neutral',null,`Desktop ${m.version} · Update recommended`);
  }const order={bad:0,warn:1,neutral:2};return out.sort((a,b)=>order[a.level]-order[b.level]||String(a.m.name).localeCompare(String(b.m.name)));}
 function salesKeys(now=new Date()){const local=new Date(now.getTime()+7*3600000),day=local.toISOString().slice(0,10);const shift=new Date(local.getTime()-7*3600000);shift.setUTCHours(0,0,0,0);shift.setUTCDate(shift.getUTCDate()-((shift.getUTCDay()+3)%7));return {day,week:shift.toISOString().slice(0,10),month:day.slice(0,7)};}
 const periods={daily:{key:'dayKey',type:'day',max:365},weekly:{key:'weekKey',type:'week',max:260},monthly:{key:'monthKey',type:'month',max:120}};
