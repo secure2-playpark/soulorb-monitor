@@ -91,8 +91,31 @@ function salesRows(entries,type,start,end){if(!validKey(start,type)||!validKey(e
 function slotPeriod(m,s,period,keys){const a=m.salesV2;if(!object(a))return null;if(period==='lifetime')return salesInteger(s.lifetime);const key={day:'dayKey',week:'weekKey',month:'monthKey'}[period];return a[key]===keys[period]?salesInteger(s[period]):null;}
 function eventCategory(message){const s=String(message||'').toLowerCase();if(s.includes('disconnect'))return 'Disconnect';if(s.startsWith('soul orb'))return 'Orb';if(s.startsWith('shop')&&(s.includes('clos')||s.includes('sold out')))return 'Shop closure';if(s.startsWith('shop')&&(s.includes('sale')||s.includes('money image')||s.includes('image changed')))return 'Sale activity';return 'Other';}
 function eventRows(entries){return entries.flatMap(([id,m])=>arr(m.events).filter(e=>ts(e.time)!==null).map(e=>({id,m,e,category:eventCategory(e.message),key:[id,e.time,e.slot,String(e.message||'')].join('|')}))).sort((a,b)=>b.e.time-a.e.time);}
+// Parse only explicitly committed sale deltas emitted by the frozen desktop.
+// N0 is culture-dependent: allow consistent thousands grouping, never decimals.
+function eventMoney(text){
+ if(typeof text!=='string'||text.length>40)return null;
+ const grouped=/^\d{1,3}([,. \u00a0\u202f'])\d{3}(?:\1\d{3})*$/;
+ if(!/^\d+$/.test(text)&&!grouped.test(text))return null;
+ const digits=text.replace(/[^0-9]/g,'');if(digits.length>19)return null;
+ const n=BigInt(digits);return n<=9223372036854775807n?n:null;
+}
+function saleLogRows(entries,now=Date.now()){
+ const seen=new Set(),out=[];
+ for(const r of eventRows(entries)){
+  // No amounts shown if current snapshot does not publish ledger data (private/unavailable).
+  if(!object(r.m.salesV2)||future(r.e.time,now)||seen.has(r.key)||typeof r.e.message!=='string'||/[\r\n]/.test(r.e.message))continue;
+  if(!Number.isSafeInteger(r.e.slot)||r.e.slot<1)continue;
+  const sale=/^Shop sale \+(.+) \| Total (.+)$/.exec(r.e.message),adjust=/^Shop sold out - reconciled \+(.+)$/.exec(r.e.message);
+  if(!sale&&!adjust)continue;
+  const delta=eventMoney((sale||adjust)[1]),total=sale?eventMoney(sale[2]):null;
+  if(delta===null||delta<=0n||(sale&&(total===null||total<delta)))continue;
+  seen.add(r.key);out.push({...r,delta,total,kind:sale?'Sale':'Reconciliation'});
+ }
+ return out;
+}
 function csvCell(v){let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csv(rows){return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');}
-const core={MIN,DAY,STABLE,defaults,settings,arr,validFile,validSnapshot,ts,age,future,syncMinutes,intervalMinutes,limits,machineState,online,freshSlot,modes,connection,amount,salesInteger,shopVerified,livePairs,shopAmount,lastConfirmedMoney,stockAmount,manualStockAmount,reconciledSessionAmount,inventoryRows,sumValues,compareVersion,priority,issues,dashboardSlot,dashboardAttention,salesKeys,periods,validKey,shiftKey,historyValue,currentSales,salesSum,salesRows,slotPeriod,eventCategory,eventRows,csv};
+const core={MIN,DAY,STABLE,defaults,settings,arr,validFile,validSnapshot,ts,age,future,syncMinutes,intervalMinutes,limits,machineState,online,freshSlot,modes,connection,amount,salesInteger,shopVerified,livePairs,shopAmount,lastConfirmedMoney,stockAmount,manualStockAmount,reconciledSessionAmount,inventoryRows,sumValues,compareVersion,priority,issues,dashboardSlot,dashboardAttention,salesKeys,periods,validKey,shiftKey,historyValue,currentSales,salesSum,salesRows,slotPeriod,eventCategory,eventRows,saleLogRows,csv};
 if(typeof module==='object'&&module.exports)module.exports=core;else root.SoulCore=Object.freeze(core);
 })(typeof globalThis!=='undefined'?globalThis:this);
